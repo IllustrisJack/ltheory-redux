@@ -32,8 +32,26 @@ Config.gen = {
     -- The share of a star system's planned economy (its ruleset's economy section) a game spawns:
     -- 0 none, 1 as planned. The New Game screen offers the `economyDensities`.
     economyDensity                   = 1.0,
+    -- A galaxy scenario's galaxy, as New Game sets it (`Config/Gen/Rulesets/Galaxy/GalaxySettings`):
+    -- size (Single, Small, Normal, Huge), connection (Sparse, Normal, Dense), clustering (Low,
+    -- Normal, High), wild links, dimensions (2 or 3).
+    galaxy                           = { size = "Normal", connection = "Normal", clustering = "Normal", wildLinks = false, dimensions = 2 },
     economyDensities                 = { { name = "Off", value = 0 }, { name = "Light", value = 0.5 },
                                          { name = "Normal", value = 1.0 }, { name = "Busy", value = 2.0 } },
+    -- A new universe's history (doc/script/history.md): the years of civilizations it runs before the
+    -- game starts, over a galaxy of this many systems, and the star system's economy is seeded from its
+    -- present. 0 years plays the planned economy as it is.
+    historyYears                     = 2000,
+    historySystems                   = 200,
+    -- How hard the history finds it to settle a new system (poor, dangerous and far ones are hardest):
+    -- 1 as calibrated, more leaves more of the galaxy uncivilized, less civilizes more. A scenario's
+    -- `historySettleDifficulty` overrides it.
+    historySettleDifficulty          = 1.0,
+    -- New Game plays the history's ownership timelapse (`UI/HistoryTimelapse`) while the game is built:
+    -- a frame every `historyTimelapseEvery` years, played over `historyTimelapseSeconds`.
+    historyTimelapse                 = true,
+    historyTimelapseEvery            = 5,
+    historyTimelapseSeconds          = 30,
 
     uniqueShips                      = true,
     shipRes                          = 8,
