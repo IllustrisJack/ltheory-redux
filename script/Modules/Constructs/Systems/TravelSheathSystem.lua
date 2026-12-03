@@ -77,6 +77,8 @@ function TravelSheathSystem:onPreRender(e)
         if s.out then s.out = s.out + dt end
         if not Registry:hasEntity(s.ship) or (s.out and s.out >= outS) then self.sheaths[id] = nil end
     end
+    -- No eye yet while a new game is still being built behind the loading screen.
+    if not CameraManager:getActiveCameraEntity() then return end
     self:fillVolumes()
 end
 
