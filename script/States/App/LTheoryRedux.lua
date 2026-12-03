@@ -552,6 +552,7 @@ function LimitTheoryRedux:startGame(seed, scenario, options)
     self:buildScene(options and options.timelapse, load)
     -- After the star system: the skybox bakes no sun into the nebula when the system has a star.
     self:createSkybox()
+    FrameScheduler:checkpoint()
     if load then
         Log.Info("Load: the world generated in %.0f ms", clock:getElapsed() * 1000)
         FrameScheduler:checkpoint()
