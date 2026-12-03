@@ -1,0 +1,81 @@
+name: Early test AppImage
+
+# Builds a Linux AppImage of an early-test branch: every open feature stack merged together, for
+# testers. Lives only on early-test branches; it is not part of any pull request.
+on:
+  push:
+    branches:
+      - "early-test/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    name: Linux AppImage (x86_64)
+    # The oldest supported runner: the AppImage then runs on any distribution with glibc 2.35 or newer.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev file
+      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          shared-key: "linux-early-test"
+      - name: Build
+        run: |
+          export PHX_VERSION="early-test-$(git rev-parse --short HEAD)"
+          sed -i "s/Config.gameVersion = \".*\"/Config.gameVersion = \"${PHX_VERSION}\"/" script/Config/Version.lua
+          cargo build --release
+      - name: Test
+        run: cargo test --release --no-fail-fast
+      - name: Assemble the AppDir
+        run: |
+          set -euo pipefail
+          game=AppDir/usr/lib/ltheory
+          mkdir -p "$game/bin" "$game/engine/lib/phx" AppDir/usr/share/icons/hicolor/256x256/apps
+          cp target/release/ltr target/release/libphx.so "$game/bin/"
+          cp -r res script "$game/"
+          cp -r engine/lib/phx/script "$game/engine/lib/phx/"
+          cp LICENSE-APACHE-2.0 LICENSE-MIT UNLICENSE-ORIGINAL.txt NOTICE README.md "$game/"
+          cp res/images/LTR-Icon.png AppDir/ltheory.png
+          cp res/images/LTR-Icon.png AppDir/usr/share/icons/hicolor/256x256/apps/ltheory.png
+          cat > AppDir/ltheory.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Limit Theory Redux (early test)
+          Exec=ltheory
+          Icon=ltheory
+          Categories=Game;
+          Terminal=false
+          EOF
+          sed -i 's/^ *//' AppDir/ltheory.desktop
+          cat > AppDir/AppRun <<'EOF'
+          #!/bin/sh
+          # The game finds its scripts and resources next to bin/ (it changes to the folder above its
+          # executable); settings, saves and logs go to the user's data folder, so the image stays
+          # read-only.
+          here="$(dirname "$(readlink -f "$0")")"
+          export LD_LIBRARY_PATH="$here/usr/lib/ltheory/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          exec "$here/usr/lib/ltheory/bin/ltr" "$@"
+          EOF
+          sed -i 's/^ *//' AppDir/AppRun
+          chmod +x AppDir/AppRun
+      - name: Build the AppImage
+        run: |
+          set -euo pipefail
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          name="LimitTheoryRedux-early-test-$(git rev-parse --short HEAD)-x86_64.AppImage"
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run AppDir "$name"
+          ls -lh "$name"
+          echo "APPIMAGE=$name" >> "$GITHUB_ENV"
+      - name: Upload the AppImage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ltheory-early-test-appimage
+          path: ${{ env.APPIMAGE }}
+          retention-days: 14
